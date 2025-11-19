@@ -1,6 +1,7 @@
 import socket
 
 HEADER = 64
+HEADER2 = 128
 PORT = 10000
 FORMAT = 'utf-8'
 DISCONNECT_MESSAGE = "!DISCONNECT"
@@ -18,6 +19,16 @@ def send(msg):
     send_length += b' ' * (HEADER - len(send_length))
     client.send(send_length)
     client.send(message)
+    #print(client.recv(HEADER2).decode(FORMAT))
+
+    # rp_length = client.recv(HEADER2).decode(FORMAT)                   #reply from the server
+    # rp_length = int(rp_length)                            
+    rp_msg = client.recv(HEADER2).decode(FORMAT)
+    print(f"[Server Says] {rp_msg}")
+
 send("Hello world!")
-send("Hello world!")
-send("Hello world!")
+input()
+send("hello everyone")
+input()
+send(DISCONNECT_MESSAGE)
+

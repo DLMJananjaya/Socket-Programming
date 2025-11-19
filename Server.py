@@ -1,4 +1,4 @@
-import socket
+import socket                               #import the related module
 import threading
 
 HEADER = 64
@@ -19,10 +19,11 @@ def handle_client(conn, addr):
         msg_length = conn.recv(HEADER).decode(FORMAT)                   #wait for the msg from client ,
         msg_length = int(msg_length)                            
         msg = conn.recv(msg_length).decode(FORMAT)                      
-        if msg == DISCONNECT_MESSAGE:
+        if msg == DISCONNECT_MESSAGE:                                   
             connected = False
         
         print(f"[{addr}] {msg}")
+        conn.send("Message Recieved".encode(FORMAT))                    #reply from the server
         
     conn.close()                                                        #done with the client and free up resources
 
@@ -33,6 +34,7 @@ def start():                                                            #definin
         conn, addr = server.accept()                                    #get the connection and address(ip +port)
         thread = threading.Thread(target=handle_client, args=(conn, addr))         #create new thread
         thread.start()                                                  #this start() is not same we created
+        
         print(f"[ACTIVE CONNECTIONS] {threading.active_count()-1}")
 
 print("[STARTING] Server is starting...")
