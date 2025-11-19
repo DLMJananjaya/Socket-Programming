@@ -1,41 +1,52 @@
-import socket                               #import the related module
+import socket
 import threading
 
-HEADER = 64
-PORT = 10000
-SERVER = socket.gethostbyname(socket.gethostname())             #get the IP of host
-ADDR = (SERVER, PORT)
-FORMAT = 'utf-8'
-DISCONNECT_MESSAGE = "!DISCONNECT"
+# List to store connected clients
+clients = []
+usernames = []
 
-server = socket.socket(socket.AF_INET,socket.SOCK_STREAM)     #Create a ipv4 TCP socket 
-server.bind(ADDR)                                             #connect host ip and port number
+def broadcast(message):
+    for client in clients:
+        client.send(message)
 
-def handle_client(conn, addr):
-    print(f"[NEW CONNECTION] {addr} connected.")
-
-    connected = True
-    while connected:
-        msg_length = conn.recv(HEADER).decode(FORMAT)                   #wait for the msg from client ,
-        msg_length = int(msg_length)                            
-        msg = conn.recv(msg_length).decode(FORMAT)                      
-        if msg == DISCONNECT_MESSAGE:                                   
-            connected = False
-        
-        print(f"[{addr}] {msg}")
-        conn.send("Message Recieved".encode(FORMAT))                    #reply from the server
-        
-    conn.close()                                                        #done with the client and free up resources
-
-def start():                                                            #defining start
-    server.listen()
-    print(f"[LISTENING] Server is listening on {SERVER}")
+def handle_client(client):
     while True:
-        conn, addr = server.accept()                                    #get the connection and address(ip +port)
-        thread = threading.Thread(target=handle_client, args=(conn, addr))         #create new thread
-        thread.start()                                                  #this start() is not same we created
-        
-        print(f"[ACTIVE CONNECTIONS] {threading.active_count()-1}")
+        try:
+            message = client.recv(1024)
+            broadcast(message)
+        except:
+            # If client leaves
+            index = clients.index(client)
+            clients.remove(client)
+            left_user = usernames[index]
+            usernames.remove(left_user)
 
-print("[STARTING] Server is starting...")
-start()                                                                 #calling function
+            broadcast(f"{left_user} left the chat\n".encode())
+            client.close()
+            break
+
+def main():
+    server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    server.bind(("", 5000))   # listen on port 5000
+    server.listen()
+
+    print("Server started... waiting for clients")
+
+    while True:
+        client, address = server.accept()
+        print(f"Connected with {address}")
+
+        client.send("USERNAME".encode())
+        username = client.recv(1024).decode()
+
+        usernames.append(username)
+        clients.append(client)
+
+        print(f"{username} joined.")
+        broadcast(f"{username} joined the chat\n".encode())
+
+        thread = threading.Thread(target=handle_client, args=(client,))
+        thread.start()
+
+if __name__ == "_main_":
+    main()
