@@ -1,34 +1,32 @@
 import socket
+import threading
 
-HEADER = 64
-HEADER2 = 128
-PORT = 10000
-FORMAT = 'utf-8'
-DISCONNECT_MESSAGE = "!DISCONNECT"
-SERVER = "10.1.102.145"
-ADDR = (SERVER, PORT)
-# print(socket.gethostbyname(socket.gethostname()))
+username = input("Enter username: ")
 
 client = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-client.connect(ADDR)
+client.connect(('16.16.187.24', 5000))
 
-def send(msg):
-    message = msg.encode(FORMAT)                            #msg = "hello" ,after encode become b'hello'
-    msg_length = len(message)
-    send_length = str(msg_length).encode(FORMAT)            #convert 5 to "5" ,then b'5'
-    send_length += b' ' * (HEADER - len(send_length))
-    client.send(send_length)
-    client.send(message)
-    #print(client.recv(HEADER2).decode(FORMAT))
+def receive():
+    while True:
+        try:
+            msg = client.recv(1024).decode()
 
-    # rp_length = client.recv(HEADER2).decode(FORMAT)                   #reply from the server
-    # rp_length = int(rp_length)                            
-    rp_msg = client.recv(HEADER2).decode(FORMAT)
-    print(f"[Server Says] {rp_msg}")
+            if msg == "USERNAME":
+                client.send(username.encode())
+            else:
+                print(msg)
+        except:
+            print("Error occurred")
+            client.close()
+            break
 
-send("Hello world!")
-input()
-send("hello everyone")
-input()
-send(DISCONNECT_MESSAGE)
+def write():
+    while True:
+        message = f"{username}: {input('')}"
+        client.send(message.encode())
 
+receive_thread = threading.Thread(target=receive)
+receive_thread.start()
+
+write_thread = threading.Thread(target=write)
+write_thread.start()
